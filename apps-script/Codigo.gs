@@ -7,12 +7,17 @@
  *
  * Instalação: veja o README do repositório.
  * PIN: Configurações do projeto > Propriedades do script > PIN
- * Fotos dos indicadores: pasta "Oroclin esterilização - fotos dos indicadores" no Drive desta conta,
- * com uma subpasta por mês. O ID da pasta fica na propriedade PASTA_FOTOS.
+ * Organização no Drive desta conta:
+ *   Esterilização/                      (propriedade PASTA_RAIZ)
+ *     <esta planilha>
+ *     Fotos dos testes/                 (propriedade PASTA_FOTOS)
+ *       2026-11/, 2026-12/…             uma subpasta por mês
+ * O servidor confere e corrige essa organização sozinho; organizarPastas() arruma o que já existia.
  */
 
-const VERSAO = 2;
-const PASTA_FOTOS_NOME = "Oroclin esterilização - fotos dos indicadores";
+const VERSAO = 3;
+const PASTA_RAIZ_NOME = "Esterilização";
+const PASTA_FOTOS_NOME = "Fotos dos testes";
 const TIPOS_FOTO = { integrador: "integrador", ib: "indicador-biologico" };
 
 const COLECOES = ["cargas", "equipamentos", "pessoas", "kits", "config"];
@@ -52,14 +57,31 @@ function configurar() {
       gravar("kits", k[0], { nome: k[1], itens: k[2], embalagem: "Papel grau cirúrgico", ativo: true, criadoEm: agora });
     });
   }
-  pastaFotos();
+  organizarPastas();
   Logger.log("Pronto. Agora troque o PIN em Propriedades do script e publique como App da Web.");
 }
 
-/** Rode UMA vez pelo editor depois de atualizar o código: pede a permissão do Drive e cria a pasta das fotos. */
-function autorizarFotos() {
-  const p = pastaFotos();
-  Logger.log("Pasta das fotos pronta: " + p.getName() + " (" + p.getUrl() + ")");
+/** Pede a permissão do Drive e organiza as pastas (mantida por compatibilidade com o guia antigo). */
+function autorizarFotos() { organizarPastas(); }
+
+/**
+ * Rode pelo editor depois de atualizar o código. Cria (ou reaproveita) a pasta "Esterilização",
+ * move a planilha para dentro dela, coloca a pasta "Fotos dos testes" dentro dela e recolhe
+ * para a subpasta do mês qualquer foto do sistema que esteja solta no Drive.
+ */
+function organizarPastas() {
+  const raiz = pastaRaiz(), fotos = pastaFotos();
+  const planilha = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId());
+  if (!dentroDe(planilha, raiz)) planilha.moveTo(raiz);
+  let movidas = 0;
+  const it = DriveApp.searchFiles('mimeType = "image/jpeg" and trashed = false and (title contains "_integrador_" or title contains "_indicador-biologico_")');
+  while (it.hasNext()) {
+    const f = it.next(), m = /^L(\d{4})(\d{2})\d{2}-\d{2}_(integrador|indicador-biologico)_/.exec(f.getName());
+    if (!m) continue;
+    const mes = pastaDoMes(m[1] + "-" + m[2]);
+    if (!dentroDe(f, mes)) { f.moveTo(mes); movidas++; }
+  }
+  Logger.log("Pasta: " + raiz.getName() + " (" + raiz.getUrl() + ") · planilha dentro dela · fotos em \"" + fotos.getName() + "\" · " + movidas + " foto(s) recolhida(s).");
 }
 
 /* ---------------- entrada HTTP ---------------- */
@@ -147,13 +169,41 @@ function novaCarga(dados) {
 
 /* ---------------- fotos dos indicadores ---------------- */
 
+function dentroDe(item, pasta) {
+  const p = item.getParents(), id = pasta.getId();
+  while (p.hasNext()) if (p.next().getId() === id) return true;
+  return false;
+}
+
+function pastaGuardada(prop) {
+  const id = PropertiesService.getScriptProperties().getProperty(prop);
+  if (!id) return null;
+  try { const f = DriveApp.getFolderById(id); return f.isTrashed() ? null : f; } catch (e) { return null; }
+}
+
+/** Pasta "Esterilização" na raiz do Drive da clínica. */
+function pastaRaiz() {
+  let f = pastaGuardada("PASTA_RAIZ");
+  if (!f) {
+    const it = DriveApp.getRootFolder().getFoldersByName(PASTA_RAIZ_NOME);
+    f = it.hasNext() ? it.next() : DriveApp.createFolder(PASTA_RAIZ_NOME);
+    PropertiesService.getScriptProperties().setProperty("PASTA_RAIZ", f.getId());
+  }
+  return f;
+}
+
+/** Pasta "Fotos dos testes", sempre dentro de "Esterilização". Reaproveita a pasta de fotos antiga, se houver. */
 function pastaFotos() {
-  const props = PropertiesService.getScriptProperties();
-  const id = props.getProperty("PASTA_FOTOS");
-  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
-  const nova = DriveApp.createFolder(PASTA_FOTOS_NOME);
-  props.setProperty("PASTA_FOTOS", nova.getId());
-  return nova;
+  const raiz = pastaRaiz();
+  let f = pastaGuardada("PASTA_FOTOS");
+  if (!f) {
+    const it = raiz.getFoldersByName(PASTA_FOTOS_NOME);
+    f = it.hasNext() ? it.next() : raiz.createFolder(PASTA_FOTOS_NOME);
+    PropertiesService.getScriptProperties().setProperty("PASTA_FOTOS", f.getId());
+  }
+  if (!dentroDe(f, raiz)) f.moveTo(raiz);
+  if (f.getName() !== PASTA_FOTOS_NOME) f.setName(PASTA_FOTOS_NOME);
+  return f;
 }
 
 function pastaDoMes(mes) {

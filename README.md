@@ -98,9 +98,9 @@ Cada ciclo só é salvo com a **foto do integrador químico**. Quando o resultad
 
 - No celular, **Tirar foto** abre a câmera. **Anexar arquivo** serve para enviar uma foto já salva, pelo celular ou pelo computador.
 - Antes do envio, o sistema reduz a foto e grava nela uma faixa com lote, teste, resultado, data, hora e quem registrou.
-- As fotos ficam no Drive da conta da clínica, na pasta **"Oroclin esterilização - fotos dos indicadores"**, com uma subpasta por mês (`2026-10`, `2026-11`…). O nome do arquivo começa pelo lote.
+- Tudo fica organizado no Drive da conta da clínica, dentro da pasta **"Esterilização"**: a planilha e a subpasta **"Fotos dos testes"**, com uma pasta por mês (`2026-11`, `2026-12`…). O nome de cada foto começa pelo lote.
 - O **livro do mês (PDF)** traz, para cada carga, o cabeçalho, a linha do registro e as fotos logo abaixo.
-- **Não apague nem mova as fotos dessa pasta.** O servidor só entrega fotos que estejam dentro dela, e o livro precisa delas por no mínimo 5 anos (art. 92).
+- **Não apague nem mova a pasta "Esterilização" nem as fotos de dentro dela.** O servidor só entrega fotos que estejam dentro dela, e o livro precisa delas por no mínimo 5 anos (art. 92).
 
 ### Ao atualizar o servidor para a versão com fotos
 
@@ -108,6 +108,12 @@ Cada ciclo só é salvo com a **foto do integrador químico**. Quando o resultad
 2. No editor, escolha a função **`autorizarFotos`** e clique em **Executar**. O Google pede a permissão do Drive; autorize com a conta da clínica.
 3. Vá em **Implantar → Gerenciar implantações → editar (lápis) → Versão: Nova versão → Implantar**. A URL continua a mesma.
 4. Só depois publique o `index.html` novo. Se o sistema novo encontrar o servidor antigo, ele avisa e não deixa registrar ciclos.
+
+### Ao atualizar o servidor para a versão 3 (pasta "Esterilização")
+
+1. Cole o novo `Codigo.gs` no Apps Script e salve.
+2. No editor, escolha a função **`organizarPastas`** e clique em **Executar**. Ela cria a pasta "Esterilização", move a planilha para dentro dela, coloca a pasta de fotos dentro dela com o nome "Fotos dos testes" e recolhe fotos do sistema que estejam soltas no Drive. Pode ser executada de novo sem criar nada duplicado.
+3. Vá em **Implantar → Gerenciar implantações → editar (lápis) → Versão: Nova versão → Implantar**. A URL continua a mesma.
 
 ## Dados de pacientes (LGPD)
 
